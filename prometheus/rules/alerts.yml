@@ -1,0 +1,108 @@
+groups:
+  - name: system_alerts
+    rules:
+
+      # ===============================
+      # High CPU Usage Alert
+      # ===============================
+      - alert: HighCPUUsage
+        expr: avg(rate(node_cpu_seconds_total{mode!="idle"}[2m])) > 0.85
+        for: 1m
+        labels:
+          severity: warning
+          component: cpu
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is above 85% for more than 1 minute."
+
+      # ===============================
+      # High Memory Usage Alert
+      # ===============================
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.15
+        for: 2m
+        labels:
+          severity: warning
+          component: memory
+        annotations:
+          summary: "High Memory usage detected"
+          description: "Available memory is less than 15%."
+
+      # ===============================
+      # Disk Space Low Alert
+      # ===============================
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.10
+        for: 2m
+        labels:
+          severity: critical
+          component: disk
+        annotations:
+          summary: "Disk space is critically low"
+          description: "Root disk has less than 10% free space."
+
+      # ===============================
+      # Node Exporter Down Alert
+      # ===============================
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Node Exporter is DOWN"
+          description: "Prometheus cannot scrape node-exporter."
+
+      # ===============================
+      # Any Docker Container Down Alert
+      # ===============================
+      - alert: DockerContainerDown
+        expr: (time() - container_last_seen{name!=""}) > 60
+        for: 30s
+
+        labels:
+          severity: critical
+          component: container
+
+        annotations:
+          summary: "🚨 Container DOWN: {{ $labels.name }}"
+
+          description: |
+            A Docker container has stopped reporting.
+
+            📌 Container Details:
+            -----------------------------------
+            Container Name  : {{ $labels.name }}
+            Image Name      : {{ $labels.image }}
+
+            Compose Service : {{ $labels.container_label_com_docker_compose_service }}
+            Compose Project : {{ $labels.container_label_com_docker_compose_project }}
+
+            Host Instance   : {{ $labels.instance }}
+
+            Last Seen       : > 60 seconds ago
+
+            🔍 Logs Available Here:
+            -----------------------------------
+            https://gpumonitoring.phylon.in/explore
+
+            ⚡ Recovery Commands:
+            -----------------------------------
+            docker ps -a
+            docker logs --tail=50 {{ $labels.name }}
+            docker restart {{ $labels.name }}
+
+      # ===============================
+      # GPU Usage Alert (Optional)
+      # ===============================
+      - alert: GPUHighUtilization
+        expr: DCGM_FI_DEV_GPU_UTIL > 90
+        for: 2m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "GPU utilization high"
+          description: "GPU utilization above 90% for more than 2 minutes."
+

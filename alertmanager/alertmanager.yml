@@ -1,0 +1,86 @@
+global:
+  resolve_timeout: 5m
+
+  smtp_smarthost: "smtp.gmail.com:587"
+  smtp_from: "puresoftsolutions191@gmail.com"
+  smtp_auth_username: "puresoftsolutions191@gmail.com"
+  smtp_auth_password: "pguzwdchewblcgby"
+  smtp_require_tls: true
+
+route:
+  receiver: "default"
+  group_by: ["alertname", "name"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 2h
+
+
+receivers:
+  - name: "default"
+    email_configs:
+      - to: "omkar.kadam8976@gmail.com,rkprasanna713@gmail.com,ghodeyogeshwar64@gmail.com"
+        send_resolved: true
+
+        headers:
+          Subject: "🚨 [{{ .Status | toUpper }}] Container DOWN: {{ .CommonLabels.name }}"
+
+        html: |
+          <div style="font-family: Arial, sans-serif; padding:20px;">
+
+            <h2 style="color:#d9534f;">🚨 Docker Container Down Alert</h2>
+
+            <p><b>Status:</b> {{ .Status | toUpper }}</p>
+            <p><b>Alert:</b> {{ .CommonLabels.alertname }}</p>
+
+            <hr>
+
+            {{ range .Alerts }}
+            <h3>📌 Container Details</h3>
+
+            <p><b>Container Name:</b> {{ .Labels.name }}</p>
+            <p><b>Image Name:</b> {{ .Labels.image }}</p>
+
+            <p><b>Compose Service:</b>
+              {{ .Labels.container_label_com_docker_compose_service }}
+            </p>
+
+            <p><b>Compose Project:</b>
+              {{ .Labels.container_label_com_docker_compose_project }}
+            </p>
+
+            <p><b>Instance:</b> {{ .Labels.instance }}</p>
+
+            <p><b>Summary:</b> {{ .Annotations.summary }}</p>
+            <p><b>Description:</b> {{ .Annotations.description }}</p>
+
+            <p><b>Started At:</b> {{ .StartsAt }}</p>
+
+            <hr>
+            {{ end }}
+
+            <h3>⚡ Quick Recovery Commands</h3>
+
+            <pre style="background:#f4f4f4;padding:10px;border-radius:6px;">
+             docker ps -a
+             docker logs --tail=50 &lt;container_name&gt;
+             docker restart &lt;container_name&gt;
+            </pre>
+
+            <h3>📊 Monitoring Links</h3>
+            <ul>
+              <li><a href="https://gpumonitoring.phylon.in">
+                Grafana Dashboard</a></li>
+
+              <li><a href="https://gpumonitoring.phylon.in/explore">
+                View Logs in Loki</a></li>
+
+              <li><a href="https://gpumonitoring.phylon.in/alertmanager">
+                Alertmanager UI</a></li>
+            </ul>
+
+            <p style="color:gray;font-size:12px;">
+              Generated automatically by Prometheus + Alertmanager
+            </p>
+
+          </div>
+
